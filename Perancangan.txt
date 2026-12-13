@@ -1,0 +1,196 @@
+⭐Struktur Folder Project⭐
+
+Project_SistemKlinik/
+│
+├── config/
+│   └── database.php
+│
+├── includes/
+│   ├── auth.php
+│   ├── functions.php
+│   ├── header.php
+│   ├── navbar.php
+│   ├── sidebar.php
+│   └── footer.php
+│
+├── assets/
+│   ├── css/
+│   │   └── style.css
+│   │
+│   ├── js/
+│   │   └── script.js
+│   │
+│   └── img/
+│
+├── login.php
+├── register.php
+├── logout.php
+├── index.php
+│
+├── modules/
+│   │
+│   ├── dashboard/
+│   │   └── index.php
+│   │
+│   ├── pasien/
+│   │   ├── index.php
+│   │   ├── tambah.php
+│   │   ├── edit.php
+│   │   ├── detail.php
+│   │   └── hapus.php
+│   │
+│   ├── pendaftaran/
+│   │   ├── index.php
+│   │   ├── tambah.php
+│   │   ├── detail.php
+│   │   └── batal.php
+│   │
+│   ├── poli_umum/
+│   │   ├── index.php
+│   │   ├── periksa.php
+│   │   └── detail.php
+│   │
+│   ├── poli_gigi/
+│   │   ├── index.php
+│   │   ├── periksa.php
+│   │   └── detail.php
+│   │
+│   ├── laboratorium/
+│   │   ├── index.php
+│   │   ├── permintaan.php
+│   │   ├── hasil.php
+│   │   └── detail.php
+│   │
+│   ├── apotek/
+│   │   ├── index.php
+│   │   ├── obat.php
+│   │   ├── resep.php
+│   │   └── detail_resep.php
+│   │
+│   ├── rekam_medis/
+│   │   ├── index.php
+│   │   ├── detail.php
+│   │   └── riwayat.php
+│   │
+│   ├── dokter/
+│   │   ├── index.php
+│   │   ├── tambah.php
+│   │   ├── edit.php
+│   │   └── hapus.php
+│   │
+│   ├── poli/
+│   │   ├── index.php
+│   │   ├── tambah.php
+│   │   ├── edit.php
+│   │   └── hapus.php
+│   │
+│   ├── laporan/
+│   │   ├── index.php
+│   │   ├── pasien.php
+│   │   ├── kunjungan.php
+│   │   ├── laboratorium.php
+│   │   ├── obat.php
+│   │   └── rekam_medis.php
+│   │
+│   └── users/
+│       ├── index.php
+│       ├── tambah.php
+│       ├── edit.php
+│       └── hapus.php
+│
+└── database/
+    └── db_sistem_klinik.sql
+
+
+⭐Struktur Navigasi⭐
+SISTEM INFORMASI KLINIK
+
+Dashboard
+
+PELAYANAN
+├── Pendaftaran
+├── Pasien
+├── Poli Umum
+├── Poli Gigi
+├── Laboratorium
+├── Apotek
+└── Rekam Medis
+
+MASTER DATA
+├── Dokter
+└── Poli
+
+LAPORAN
+├── Pasien
+├── Kunjungan
+├── Laboratorium
+├── Obat
+└── Rekam Medis
+
+SISTEM
+└── Pengguna
+
+
+role Admin
+Dashboard
+Pasien
+Pendaftaran
+Poli
+Dokter
+Laboratorium
+Apotek
+Rekam Medis
+Laporan
+Pengguna
+
+role Petugas Pendaftaran
+Dashboard
+Pasien
+Pendaftaran
+
+role Dokter
+Dashboard
+Pendaftaran/Kunjungan
+Poli Umum
+Poli Gigi
+Rekam Medis
+
+role Petugas Laboratorium
+Dashboard
+Laboratorium
+
+role Apoteker
+Dashboard
+Resep
+Obat
+
+ALUR SISTEM
+                    LOGIN
+                      │
+                      ▼
+                  DASHBOARD
+                      │
+                      ▼
+                 PENDAFTARAN
+                      │
+                      ▼
+                DATA KUNJUNGAN
+                      │
+             ┌────────┼─────────┐
+             │        │         │
+             ▼        ▼         ▼
+        POLI UMUM  POLI GIGI   LAB
+             │        │         │
+             └────────┼─────────┘
+                      │
+                      ▼
+                    RESEP
+                      │
+                      ▼
+                   APOTEK
+                      │
+                      ▼
+                REKAM MEDIS
+                      │
+                      ▼
+                   LAPORAN

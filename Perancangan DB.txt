@@ -1,0 +1,377 @@
+-- ============================================================
+-- DATABASE SISTEM INFORMASI KLINIK
+-- Project : Project_SistemKlinik
+-- Database: db_sistem_klinik
+-- ============================================================
+
+CREATE DATABASE IF NOT EXISTS db_sistem_klinik
+CHARACTER SET utf8mb4
+COLLATE utf8mb4_unicode_ci;
+
+USE db_sistem_klinik;
+
+-- ============================================================
+-- 1. TABEL USERS
+-- ============================================================
+
+CREATE TABLE users (
+    id_user INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    nama VARCHAR(100) NOT NULL,
+    username VARCHAR(50) NOT NULL UNIQUE,
+    password VARCHAR(255) NOT NULL,
+    role ENUM(
+        'admin',
+        'pendaftaran',
+        'dokter',
+        'perawat',
+        'laboratorium',
+        'apoteker',
+        'rekam_medis'
+    ) NOT NULL,
+    status ENUM('aktif', 'nonaktif') NOT NULL DEFAULT 'aktif',
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB;
+
+-- ============================================================
+-- 2. TABEL POLI
+-- ============================================================
+
+CREATE TABLE poli (
+    id_poli INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    nama_poli VARCHAR(100) NOT NULL UNIQUE,
+    keterangan TEXT NULL,
+    status ENUM('aktif', 'nonaktif') NOT NULL DEFAULT 'aktif'
+) ENGINE=InnoDB;
+
+-- ============================================================
+-- 3. TABEL PASIEN
+-- ============================================================
+
+CREATE TABLE pasien (
+    id_pasien INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    no_rm VARCHAR(20) NOT NULL UNIQUE,
+    nik VARCHAR(20) NULL UNIQUE,
+    nama_pasien VARCHAR(100) NOT NULL,
+    tempat_lahir VARCHAR(100) NULL,
+    tanggal_lahir DATE NULL,
+    jenis_kelamin ENUM('Laki-laki', 'Perempuan') NOT NULL,
+    alamat TEXT NULL,
+    no_hp VARCHAR(20) NULL,
+    pekerjaan VARCHAR(100) NULL,
+    status_perkawinan VARCHAR(30) NULL,
+    nama_ibu VARCHAR(100) NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    INDEX idx_nama_pasien (nama_pasien),
+    INDEX idx_no_hp (no_hp)
+) ENGINE=InnoDB;
+
+-- ============================================================
+-- 4. TABEL DOKTER
+-- ============================================================
+
+CREATE TABLE dokter (
+    id_dokter INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    nama_dokter VARCHAR(100) NOT NULL,
+    no_sip VARCHAR(50) NULL,
+    jenis_kelamin ENUM('Laki-laki', 'Perempuan') NOT NULL,
+    no_hp VARCHAR(20) NULL,
+    id_poli INT UNSIGNED NOT NULL,
+    status ENUM('aktif', 'nonaktif') NOT NULL DEFAULT 'aktif',
+
+    CONSTRAINT fk_dokter_poli
+        FOREIGN KEY (id_poli)
+        REFERENCES poli(id_poli)
+        ON UPDATE CASCADE
+        ON DELETE RESTRICT,
+
+    INDEX idx_dokter_poli (id_poli)
+) ENGINE=InnoDB;
+
+-- ============================================================
+-- 5. TABEL KUNJUNGAN / PENDAFTARAN
+-- ============================================================
+
+CREATE TABLE kunjungan (
+    id_kunjungan BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    id_pasien INT UNSIGNED NOT NULL,
+    id_poli INT UNSIGNED NOT NULL,
+    id_dokter INT UNSIGNED NULL,
+    tanggal_kunjungan DATE NOT NULL,
+    no_antrian INT UNSIGNED NULL,
+    jenis_kunjungan VARCHAR(50) NOT NULL DEFAULT 'Rawat Jalan',
+    keluhan_awal TEXT NULL,
+    status ENUM(
+        'Menunggu',
+        'Dipanggil',
+        'Diperiksa',
+        'Selesai',
+        'Batal'
+    ) NOT NULL DEFAULT 'Menunggu',
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT fk_kunjungan_pasien
+        FOREIGN KEY (id_pasien)
+        REFERENCES pasien(id_pasien)
+        ON UPDATE CASCADE
+        ON DELETE RESTRICT,
+
+    CONSTRAINT fk_kunjungan_poli
+        FOREIGN KEY (id_poli)
+        REFERENCES poli(id_poli)
+        ON UPDATE CASCADE
+        ON DELETE RESTRICT,
+
+    CONSTRAINT fk_kunjungan_dokter
+        FOREIGN KEY (id_dokter)
+        REFERENCES dokter(id_dokter)
+        ON UPDATE CASCADE
+        ON DELETE SET NULL,
+
+    INDEX idx_kunjungan_pasien (id_pasien),
+    INDEX idx_kunjungan_poli (id_poli),
+    INDEX idx_kunjungan_dokter (id_dokter),
+    INDEX idx_kunjungan_tanggal (tanggal_kunjungan),
+    INDEX idx_kunjungan_status (status)
+) ENGINE=InnoDB;
+
+-- ============================================================
+-- 6. TABEL PEMERIKSAAN POLI UMUM
+-- ============================================================
+
+CREATE TABLE pemeriksaan_umum (
+    id_pemeriksaan BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    id_kunjungan BIGINT UNSIGNED NOT NULL,
+    id_dokter INT UNSIGNED NOT NULL,
+    tekanan_darah VARCHAR(20) NULL,
+    suhu DECIMAL(4,1) NULL,
+    berat_badan DECIMAL(5,2) NULL,
+    tinggi_badan DECIMAL(5,2) NULL,
+    nadi INT UNSIGNED NULL,
+    keluhan TEXT NULL,
+    pemeriksaan_fisik TEXT NULL,
+    diagnosis TEXT NULL,
+    tindakan TEXT NULL,
+    catatan TEXT NULL,
+    tanggal_pemeriksaan DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT fk_umum_kunjungan
+        FOREIGN KEY (id_kunjungan)
+        REFERENCES kunjungan(id_kunjungan)
+        ON UPDATE CASCADE
+        ON DELETE RESTRICT,
+
+    CONSTRAINT fk_umum_dokter
+        FOREIGN KEY (id_dokter)
+        REFERENCES dokter(id_dokter)
+        ON UPDATE CASCADE
+        ON DELETE RESTRICT,
+
+    INDEX idx_umum_kunjungan (id_kunjungan),
+    INDEX idx_umum_dokter (id_dokter)
+) ENGINE=InnoDB;
+
+-- ============================================================
+-- 7. TABEL PEMERIKSAAN POLI GIGI
+-- ============================================================
+
+CREATE TABLE pemeriksaan_gigi (
+    id_pemeriksaan BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    id_kunjungan BIGINT UNSIGNED NOT NULL,
+    id_dokter INT UNSIGNED NOT NULL,
+    keluhan TEXT NULL,
+    pemeriksaan_gigi TEXT NULL,
+    diagnosis TEXT NULL,
+    tindakan TEXT NULL,
+    catatan TEXT NULL,
+    tanggal_pemeriksaan DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT fk_gigi_kunjungan
+        FOREIGN KEY (id_kunjungan)
+        REFERENCES kunjungan(id_kunjungan)
+        ON UPDATE CASCADE
+        ON DELETE RESTRICT,
+
+    CONSTRAINT fk_gigi_dokter
+        FOREIGN KEY (id_dokter)
+        REFERENCES dokter(id_dokter)
+        ON UPDATE CASCADE
+        ON DELETE RESTRICT,
+
+    INDEX idx_gigi_kunjungan (id_kunjungan),
+    INDEX idx_gigi_dokter (id_dokter)
+) ENGINE=InnoDB;
+
+-- ============================================================
+-- 8. TABEL LABORATORIUM
+-- ============================================================
+
+CREATE TABLE lab_pemeriksaan (
+    id_lab BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    id_kunjungan BIGINT UNSIGNED NOT NULL,
+    id_dokter INT UNSIGNED NULL,
+    tanggal_permintaan DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    catatan TEXT NULL,
+    status ENUM(
+        'Menunggu',
+        'Diproses',
+        'Selesai',
+        'Batal'
+    ) NOT NULL DEFAULT 'Menunggu',
+
+    CONSTRAINT fk_lab_kunjungan
+        FOREIGN KEY (id_kunjungan)
+        REFERENCES kunjungan(id_kunjungan)
+        ON UPDATE CASCADE
+        ON DELETE RESTRICT,
+
+    CONSTRAINT fk_lab_dokter
+        FOREIGN KEY (id_dokter)
+        REFERENCES dokter(id_dokter)
+        ON UPDATE CASCADE
+        ON DELETE SET NULL,
+
+    INDEX idx_lab_kunjungan (id_kunjungan),
+    INDEX idx_lab_dokter (id_dokter),
+    INDEX idx_lab_status (status)
+) ENGINE=InnoDB;
+
+-- ============================================================
+-- 9. DETAIL HASIL LABORATORIUM
+-- ============================================================
+
+CREATE TABLE lab_detail (
+    id_detail BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    id_lab BIGINT UNSIGNED NOT NULL,
+    nama_pemeriksaan VARCHAR(100) NOT NULL,
+    hasil VARCHAR(100) NULL,
+    satuan VARCHAR(50) NULL,
+    nilai_normal VARCHAR(100) NULL,
+    keterangan TEXT NULL,
+
+    CONSTRAINT fk_lab_detail_lab
+        FOREIGN KEY (id_lab)
+        REFERENCES lab_pemeriksaan(id_lab)
+        ON UPDATE CASCADE
+        ON DELETE CASCADE,
+
+    INDEX idx_lab_detail_lab (id_lab)
+) ENGINE=InnoDB;
+
+-- ============================================================
+-- 10. TABEL OBAT
+-- ============================================================
+
+CREATE TABLE obat (
+    id_obat INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    kode_obat VARCHAR(30) NOT NULL UNIQUE,
+    nama_obat VARCHAR(100) NOT NULL,
+    satuan VARCHAR(30) NOT NULL,
+    stok INT NOT NULL DEFAULT 0,
+    harga DECIMAL(12,2) NOT NULL DEFAULT 0.00,
+    tanggal_kadaluarsa DATE NULL,
+    status ENUM('aktif', 'nonaktif') NOT NULL DEFAULT 'aktif',
+
+    INDEX idx_nama_obat (nama_obat),
+    INDEX idx_stok_obat (stok)
+) ENGINE=InnoDB;
+
+-- ============================================================
+-- 11. TABEL RESEP
+-- ============================================================
+
+CREATE TABLE resep (
+    id_resep BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    id_kunjungan BIGINT UNSIGNED NOT NULL,
+    id_dokter INT UNSIGNED NOT NULL,
+    tanggal_resep DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    catatan TEXT NULL,
+    status ENUM(
+        'Menunggu',
+        'Diproses',
+        'Selesai',
+        'Batal'
+    ) NOT NULL DEFAULT 'Menunggu',
+
+    CONSTRAINT fk_resep_kunjungan
+        FOREIGN KEY (id_kunjungan)
+        REFERENCES kunjungan(id_kunjungan)
+        ON UPDATE CASCADE
+        ON DELETE RESTRICT,
+
+    CONSTRAINT fk_resep_dokter
+        FOREIGN KEY (id_dokter)
+        REFERENCES dokter(id_dokter)
+        ON UPDATE CASCADE
+        ON DELETE RESTRICT,
+
+    INDEX idx_resep_kunjungan (id_kunjungan),
+    INDEX idx_resep_dokter (id_dokter),
+    INDEX idx_resep_status (status)
+) ENGINE=InnoDB;
+
+-- ============================================================
+-- 12. DETAIL RESEP
+-- ============================================================
+
+CREATE TABLE resep_detail (
+    id_detail BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    id_resep BIGINT UNSIGNED NOT NULL,
+    id_obat INT UNSIGNED NOT NULL,
+    jumlah INT UNSIGNED NOT NULL,
+    aturan_pakai VARCHAR(255) NULL,
+    keterangan TEXT NULL,
+
+    CONSTRAINT fk_resep_detail_resep
+        FOREIGN KEY (id_resep)
+        REFERENCES resep(id_resep)
+        ON UPDATE CASCADE
+        ON DELETE CASCADE,
+
+    CONSTRAINT fk_resep_detail_obat
+        FOREIGN KEY (id_obat)
+        REFERENCES obat(id_obat)
+        ON UPDATE CASCADE
+        ON DELETE RESTRICT,
+
+    INDEX idx_resep_detail_resep (id_resep),
+    INDEX idx_resep_detail_obat (id_obat)
+) ENGINE=InnoDB;
+
+-- ============================================================
+-- 13. TABEL REKAM MEDIS
+-- ============================================================
+
+CREATE TABLE rekam_medis (
+    id_rekam_medis BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    id_pasien INT UNSIGNED NOT NULL,
+    id_kunjungan BIGINT UNSIGNED NOT NULL,
+    ringkasan TEXT NULL,
+    catatan TEXT NULL,
+    tanggal DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT fk_rekam_pasien
+        FOREIGN KEY (id_pasien)
+        REFERENCES pasien(id_pasien)
+        ON UPDATE CASCADE
+        ON DELETE RESTRICT,
+
+    CONSTRAINT fk_rekam_kunjungan
+        FOREIGN KEY (id_kunjungan)
+        REFERENCES kunjungan(id_kunjungan)
+        ON UPDATE CASCADE
+        ON DELETE RESTRICT,
+
+    UNIQUE KEY uk_rekam_kunjungan (id_kunjungan),
+
+    INDEX idx_rekam_pasien (id_pasien),
+    INDEX idx_rekam_tanggal (tanggal)
+) ENGINE=InnoDB;
+
+-- ============================================================
+-- DATA MASTER AWAL
+-- ============================================================
+
+INSERT INTO poli (nama_poli, keterangan) VALUES
+('Poli Umum', 'Pelayanan pemeriksaan kesehatan umum'),
+('Poli Gigi', 'Pelayanan pemeriksaan dan tindakan gigi');
