@@ -224,3 +224,13 @@ ALUR LOGIN
              └── Pendaftaran
                  bisa membuat akun
                  sendiri
+
+
+Akun Role Dummy
+Role	Username	Password
+Admin	admin	admin123
+Pendaftaran	pendaftaran	pendaftaran123
+Dokter	dokter	dokter123
+Laboratorium	laboratorium	laboratorium123
+Apoteker	apoteker	apoteker123
+Rekam Medis	rekammedis	rekammedis123
