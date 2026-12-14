@@ -194,3 +194,33 @@ ALUR SISTEM
                       │
                       ▼
                    LAPORAN
+
+
+ALUR LOGIN
+                    SISTEM KLINIK
+                         │
+             ┌───────────┴───────────┐
+             │                       │
+        REGISTER                  LOGIN
+             │                       │
+             ▼                       ▼
+       Role Pendaftaran        Cek username &
+       secara otomatis         password + role
+             │                       │
+             │              ┌────────┴─────────┐
+             │              │                  │
+             │            ADMIN             ROLE LAIN
+             │              │                  │
+             │              ▼                  ▼
+             │       Kelola akun          Akses sesuai
+             │       pengguna             tugas
+             │              │
+             │              ├── Dokter
+             │              ├── Perawat
+             │              ├── Laboratorium
+             │              ├── Apoteker
+             │              └── Rekam Medis
+             │
+             └── Pendaftaran
+                 bisa membuat akun
+                 sendiri
