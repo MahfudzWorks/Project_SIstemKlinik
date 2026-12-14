@@ -5,61 +5,67 @@ require_once '../../includes/auth.php';
 
 requireRole('pendaftaran');
 
-$pageTitle = 'Pendaftaran';
+$pageTitle = 'Pendaftaran Pasien';
 
+$success = $_GET['success'] ?? '';
+$error = $_GET['error'] ?? '';
 
-// ======================================================
-// STATISTIK PENDAFTARAN HARI INI
-// ======================================================
+/*
+|--------------------------------------------------------------------------
+| Statistik Pendaftaran Hari Ini
+|--------------------------------------------------------------------------
+*/
 
 // Total kunjungan hari ini
 $queryTotal = $conn->query("
     SELECT COUNT(*) AS total
     FROM kunjungan
-    WHERE tanggal_kunjungan = CURDATE()
+    WHERE DATE(tanggal_kunjungan) = CURDATE()
 ");
 
-$totalKunjungan = $queryTotal->fetch_assoc()['total'];
+$totalHariIni = $queryTotal->fetch_assoc()['total'] ?? 0;
 
 
-// Pasien menunggu
+// Menunggu
 $queryMenunggu = $conn->query("
     SELECT COUNT(*) AS total
     FROM kunjungan
-    WHERE tanggal_kunjungan = CURDATE()
+    WHERE DATE(tanggal_kunjungan) = CURDATE()
     AND status = 'Menunggu'
 ");
 
-$totalMenunggu = $queryMenunggu->fetch_assoc()['total'];
+$totalMenunggu = $queryMenunggu->fetch_assoc()['total'] ?? 0;
 
 
-// Pasien sedang diperiksa
+// Sedang diperiksa
 $queryDiperiksa = $conn->query("
     SELECT COUNT(*) AS total
     FROM kunjungan
-    WHERE tanggal_kunjungan = CURDATE()
+    WHERE DATE(tanggal_kunjungan) = CURDATE()
     AND status = 'Diperiksa'
 ");
 
-$totalDiperiksa = $queryDiperiksa->fetch_assoc()['total'];
+$totalDiperiksa = $queryDiperiksa->fetch_assoc()['total'] ?? 0;
 
 
-// Pasien selesai
+// Selesai
 $querySelesai = $conn->query("
     SELECT COUNT(*) AS total
     FROM kunjungan
-    WHERE tanggal_kunjungan = CURDATE()
+    WHERE DATE(tanggal_kunjungan) = CURDATE()
     AND status = 'Selesai'
 ");
 
-$totalSelesai = $querySelesai->fetch_assoc()['total'];
+$totalSelesai = $querySelesai->fetch_assoc()['total'] ?? 0;
 
 
-// ======================================================
-// DATA PENDAFTARAN TERBARU
-// ======================================================
+/*
+|--------------------------------------------------------------------------
+| Data Kunjungan Hari Ini
+|--------------------------------------------------------------------------
+*/
 
-$queryPendaftaran = $conn->query("
+$queryKunjungan = $conn->query("
     SELECT
         k.id_kunjungan,
         k.no_antrian,
@@ -67,12 +73,10 @@ $queryPendaftaran = $conn->query("
         k.jenis_kunjungan,
         k.keluhan_awal,
         k.status,
-
         p.no_rm,
         p.nama_pasien,
-
-        po.nama_poli
-
+        po.nama_poli,
+        d.nama_dokter
     FROM kunjungan k
 
     INNER JOIN pasien p
@@ -81,9 +85,14 @@ $queryPendaftaran = $conn->query("
     INNER JOIN poli po
         ON k.id_poli = po.id_poli
 
-    WHERE k.tanggal_kunjungan = CURDATE()
+    LEFT JOIN dokter d
+        ON k.id_dokter = d.id_dokter
 
-    ORDER BY k.no_antrian ASC, k.id_kunjungan ASC
+    WHERE DATE(k.tanggal_kunjungan) = CURDATE()
+
+    ORDER BY
+        k.status = 'Menunggu' DESC,
+        k.no_antrian ASC
 ");
 
 ?>
@@ -93,233 +102,35 @@ $queryPendaftaran = $conn->query("
 
 <head>
 
-  <meta charset="UTF-8">
-
-  <meta name="viewport"
-    content="width=device-width, initial-scale=1.0">
-
-  <title>
-    <?= htmlspecialchars($pageTitle) ?> - Sistem Informasi Klinik
-  </title>
-
-  <script src="https://cdn.tailwindcss.com"></script>
+  <?php require_once '../../includes/header.php'; ?>
 
 </head>
-
 
 <body class="bg-white text-black">
 
   <div class="min-h-screen flex">
 
-
-    <!-- ==================================================
-         SIDEBAR
-    =================================================== -->
-
-    <aside class="w-64
-                  border-r border-gray-200
-                  min-h-screen
-                  hidden md:flex
-                  flex-col">
+    <!-- Sidebar -->
+    <?php require_once '../../includes/sidebar.php'; ?>
 
 
-      <!-- Logo -->
-      <div class="p-6 border-b border-gray-200">
-
-        <div class="flex items-center gap-3">
-
-          <div class="w-10 h-10
-                            bg-black
-                            text-white
-                            rounded-lg
-                            flex items-center justify-center
-                            font-bold">
-
-            SK
-
-          </div>
-
-          <div>
-
-            <h1 class="font-bold">
-              Sistem Klinik
-            </h1>
-
-            <p class="text-xs text-gray-500">
-              Pendaftaran
-            </p>
-
-          </div>
-
-        </div>
-
-      </div>
-
-
-      <!-- Menu -->
-      <nav class="p-4 space-y-1 flex-1">
-
-        <!-- Dashboard Pendaftaran -->
-        <a
-          href="index.php"
-          class="flex items-center gap-3
-                       px-4 py-3
-                       rounded-lg
-                       bg-black text-white">
-
-          <span>▣</span>
-
-          <span class="text-sm font-medium">
-            Dashboard
-          </span>
-
-        </a>
-
-
-        <!-- Data Pasien -->
-        <a
-          href="../pasien/index.php"
-          class="flex items-center gap-3
-                       px-4 py-3
-                       rounded-lg
-                       hover:bg-gray-100">
-
-          <span>●</span>
-
-          <span class="text-sm">
-            Data Pasien
-          </span>
-
-        </a>
-
-
-        <!-- Pendaftaran -->
-        <a
-          href="tambah.php"
-          class="flex items-center gap-3
-                       px-4 py-3
-                       rounded-lg
-                       hover:bg-gray-100">
-
-          <span>＋</span>
-
-          <span class="text-sm">
-            Pendaftaran Baru
-          </span>
-
-        </a>
-
-
-        <!-- Riwayat -->
-        <a
-          href="index.php"
-          class="flex items-center gap-3
-                       px-4 py-3
-                       rounded-lg
-                       hover:bg-gray-100">
-
-          <span>▤</span>
-
-          <span class="text-sm">
-            Pendaftaran Hari Ini
-          </span>
-
-        </a>
-
-      </nav>
-
-
-      <!-- Logout -->
-      <div class="p-4 border-t border-gray-200">
-
-        <a
-          href="../../logout.php"
-          class="flex items-center gap-3
-                       px-4 py-3
-                       rounded-lg
-                       text-sm
-                       text-gray-700
-                       hover:bg-gray-100">
-
-          <span>←</span>
-
-          <span>
-            Keluar
-          </span>
-
-        </a>
-
-      </div>
-
-    </aside>
-
-
-    <!-- ==================================================
-         MAIN CONTENT
-    =================================================== -->
-
+    <!-- Main Content -->
     <main class="flex-1 min-w-0">
 
-
-      <!-- Header -->
-      <header class="border-b border-gray-200">
-
-        <div class="px-6 py-5
-                        flex items-center
-                        justify-between">
-
-          <div>
-
-            <p class="text-sm text-gray-500">
-              Pendaftaran
-            </p>
-
-            <h2 class="text-2xl font-bold mt-1">
-              Selamat datang,
-              <?= htmlspecialchars($_SESSION['nama']) ?>
-            </h2>
-
-          </div>
+      <!-- Navbar -->
+      <?php require_once '../../includes/navbar.php'; ?>
 
 
-          <!-- User -->
-          <div class="text-right">
-
-            <p class="text-sm font-medium">
-              <?= htmlspecialchars($_SESSION['username']) ?>
-            </p>
-
-            <p class="text-xs text-gray-500">
-              Petugas Pendaftaran
-            </p>
-
-          </div>
-
-        </div>
-
-      </header>
-
-
-      <!-- Content -->
       <div class="p-6">
 
-
-        <!-- ==================================================
-                 JUDUL + BUTTON
-            =================================================== -->
-
-        <div class="flex flex-col
-                        sm:flex-row
-                        sm:items-center
-                        sm:justify-between
-                        gap-4
-                        mb-6">
+        <!-- Header -->
+        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-6">
 
           <div>
 
-            <h3 class="text-xl font-bold">
+            <h1 class="text-2xl font-bold">
               Pendaftaran Pasien
-            </h3>
+            </h1>
 
             <p class="text-sm text-gray-500 mt-1">
               Kelola pendaftaran dan kunjungan pasien hari ini.
@@ -330,107 +141,101 @@ $queryPendaftaran = $conn->query("
 
           <a
             href="tambah.php"
-            class="inline-flex
-                           items-center
-                           justify-center
-                           bg-black
-                           text-white
-                           px-5 py-3
-                           rounded-lg
-                           text-sm
-                           font-medium
-                           hover:bg-gray-800
-                           transition">
-
+            class="inline-flex items-center justify-center px-4 py-2.5 bg-black text-white rounded-lg text-sm font-medium hover:bg-gray-800 transition">
             + Pendaftaran Baru
-
           </a>
 
         </div>
 
 
-        <!-- ==================================================
-                 STATISTIK
-            =================================================== -->
+        <!-- Notifikasi -->
+        <?php if ($success === 'tambah'): ?>
 
-        <div class="grid grid-cols-1
-                        sm:grid-cols-2
-                        lg:grid-cols-4
-                        gap-4
-                        mb-6">
+          <div class="mb-6 border border-gray-300 bg-gray-50 rounded-xl px-4 py-3 text-sm">
+            Pendaftaran pasien berhasil ditambahkan.
+          </div>
 
+        <?php elseif ($success === 'batal'): ?>
+
+          <div class="mb-6 border border-gray-300 bg-gray-50 rounded-xl px-4 py-3 text-sm">
+            Pendaftaran berhasil dibatalkan.
+          </div>
+
+        <?php elseif ($error === 'batal'): ?>
+
+          <div class="mb-6 border border-gray-300 bg-gray-50 rounded-xl px-4 py-3 text-sm">
+            Pendaftaran gagal dibatalkan.
+          </div>
+
+        <?php endif; ?>
+
+
+        <!-- Statistik -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
 
           <!-- Total -->
-          <div class="border border-gray-200
-                            rounded-xl
-                            p-5">
+          <div class="border border-gray-200 rounded-2xl p-5">
 
             <p class="text-sm text-gray-500">
-              Kunjungan Hari Ini
+              Total Hari Ini
             </p>
 
             <p class="text-3xl font-bold mt-2">
-              <?= $totalKunjungan ?>
+              <?= number_format($totalHariIni) ?>
             </p>
 
             <p class="text-xs text-gray-400 mt-2">
-              Total pendaftaran
+              Semua kunjungan
             </p>
 
           </div>
 
 
           <!-- Menunggu -->
-          <div class="border border-gray-200
-                            rounded-xl
-                            p-5">
+          <div class="border border-gray-200 rounded-2xl p-5">
 
             <p class="text-sm text-gray-500">
               Menunggu
             </p>
 
             <p class="text-3xl font-bold mt-2">
-              <?= $totalMenunggu ?>
+              <?= number_format($totalMenunggu) ?>
             </p>
 
             <p class="text-xs text-gray-400 mt-2">
-              Menunggu pelayanan
+              Belum diperiksa
             </p>
 
           </div>
 
 
           <!-- Diperiksa -->
-          <div class="border border-gray-200
-                            rounded-xl
-                            p-5">
+          <div class="border border-gray-200 rounded-2xl p-5">
 
             <p class="text-sm text-gray-500">
-              Sedang Diperiksa
+              Diperiksa
             </p>
 
             <p class="text-3xl font-bold mt-2">
-              <?= $totalDiperiksa ?>
+              <?= number_format($totalDiperiksa) ?>
             </p>
 
             <p class="text-xs text-gray-400 mt-2">
-              Sedang mendapatkan pelayanan
+              Sedang dalam pelayanan
             </p>
 
           </div>
 
 
           <!-- Selesai -->
-          <div class="border border-gray-200
-                            rounded-xl
-                            p-5">
+          <div class="border border-gray-200 rounded-2xl p-5">
 
             <p class="text-sm text-gray-500">
               Selesai
             </p>
 
             <p class="text-3xl font-bold mt-2">
-              <?= $totalSelesai ?>
+              <?= number_format($totalSelesai) ?>
             </p>
 
             <p class="text-xs text-gray-400 mt-2">
@@ -442,96 +247,74 @@ $queryPendaftaran = $conn->query("
         </div>
 
 
-        <!-- ==================================================
-                 TABEL PENDAFTARAN
-            =================================================== -->
+        <!-- Tabel Kunjungan -->
+        <div class="border border-gray-200 rounded-2xl overflow-hidden">
 
-        <div class="border border-gray-200
-                        rounded-xl
-                        overflow-hidden">
+          <div class="px-6 py-5 border-b border-gray-200">
 
+            <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
 
-          <!-- Table Header -->
-          <div class="p-5
-                            border-b border-gray-200
-                            flex flex-col
-                            sm:flex-row
-                            sm:items-center
-                            sm:justify-between
-                            gap-2">
+              <div>
 
-            <div>
+                <h2 class="font-semibold text-lg">
+                  Pendaftaran Hari Ini
+                </h2>
 
-              <h3 class="font-semibold">
-                Pendaftaran Hari Ini
-              </h3>
+                <p class="text-sm text-gray-500 mt-1">
+                  Daftar pasien yang melakukan kunjungan hari ini.
+                </p>
 
-              <p class="text-sm text-gray-500 mt-1">
+              </div>
 
-                <?= date('d/m/Y') ?>
+              <div class="text-sm text-gray-500">
 
-              </p>
+                <?= date('d-m-Y') ?>
+
+              </div>
 
             </div>
 
           </div>
 
 
-          <!-- Table -->
           <div class="overflow-x-auto">
 
             <table class="w-full text-sm">
 
-              <thead class="bg-gray-50">
+              <thead class="bg-gray-50 border-b border-gray-200">
 
-                <tr class="border-b border-gray-200">
+                <tr>
 
-                  <th class="text-left
-                                           px-5 py-3
-                                           font-medium">
-
+                  <th class="px-6 py-4 text-left font-semibold">
                     Antrian
-
                   </th>
 
-                  <th class="text-left
-                                           px-5 py-3
-                                           font-medium">
-
+                  <th class="px-6 py-4 text-left font-semibold">
                     No. RM
-
                   </th>
 
-                  <th class="text-left
-                                           px-5 py-3
-                                           font-medium">
-
-                    Nama Pasien
-
+                  <th class="px-6 py-4 text-left font-semibold">
+                    Pasien
                   </th>
 
-                  <th class="text-left
-                                           px-5 py-3
-                                           font-medium">
-
+                  <th class="px-6 py-4 text-left font-semibold">
                     Poli
-
                   </th>
 
-                  <th class="text-left
-                                           px-5 py-3
-                                           font-medium">
-
-                    Jenis Kunjungan
-
+                  <th class="px-6 py-4 text-left font-semibold">
+                    Dokter
                   </th>
 
-                  <th class="text-left
-                                           px-5 py-3
-                                           font-medium">
+                  <th class="px-6 py-4 text-left font-semibold">
+                    Jenis
+                  </th>
 
+                  <th class="px-6 py-4 text-left font-semibold">
                     Status
+                  </th>
 
+                  <th class="px-6 py-4 text-center font-semibold">
+                    Aksi
                   </th>
 
                 </tr>
@@ -539,64 +322,42 @@ $queryPendaftaran = $conn->query("
               </thead>
 
 
-              <tbody>
+              <tbody class="divide-y divide-gray-100">
 
-                <?php if ($queryPendaftaran->num_rows > 0): ?>
+                <?php if ($queryKunjungan && $queryKunjungan->num_rows > 0): ?>
 
-                  <?php while ($row = $queryPendaftaran->fetch_assoc()): ?>
+                  <?php while ($row = $queryKunjungan->fetch_assoc()): ?>
 
-                    <tr class="border-b
-                                           border-gray-100
-                                           hover:bg-gray-50">
-
+                    <tr class="hover:bg-gray-50 transition">
 
                       <!-- Antrian -->
-                      <td class="px-5 py-4">
+                      <td class="px-6 py-4">
 
                         <span class="font-bold">
-
-                          <?= htmlspecialchars(
-                            $row['no_antrian'] ?? '-'
-                          ) ?>
-
+                          <?= htmlspecialchars($row['no_antrian']) ?>
                         </span>
 
                       </td>
 
 
                       <!-- No RM -->
-                      <td class="px-5 py-4">
-
-                        <?= htmlspecialchars(
-                          $row['no_rm']
-                        ) ?>
-
+                      <td class="px-6 py-4 font-medium">
+                        <?= htmlspecialchars($row['no_rm']) ?>
                       </td>
 
 
-                      <!-- Nama -->
-                      <td class="px-5 py-4">
+                      <!-- Pasien -->
+                      <td class="px-6 py-4">
 
-                        <div class="font-medium">
-
-                          <?= htmlspecialchars(
-                            $row['nama_pasien']
-                          ) ?>
-
-                        </div>
+                        <p class="font-medium">
+                          <?= htmlspecialchars($row['nama_pasien']) ?>
+                        </p>
 
                         <?php if (!empty($row['keluhan_awal'])): ?>
 
-                          <div class="text-xs
-                                                        text-gray-500
-                                                        mt-1
-                                                        max-w-xs">
-
-                            <?= htmlspecialchars(
-                              $row['keluhan_awal']
-                            ) ?>
-
-                          </div>
+                          <p class="text-xs text-gray-400 mt-1 max-w-xs truncate">
+                            <?= htmlspecialchars($row['keluhan_awal']) ?>
+                          </p>
 
                         <?php endif; ?>
 
@@ -604,17 +365,24 @@ $queryPendaftaran = $conn->query("
 
 
                       <!-- Poli -->
-                      <td class="px-5 py-4">
+                      <td class="px-6 py-4">
+                        <?= htmlspecialchars($row['nama_poli']) ?>
+                      </td>
 
-                        <?= htmlspecialchars(
-                          $row['nama_poli']
-                        ) ?>
+
+                      <!-- Dokter -->
+                      <td class="px-6 py-4 text-gray-600">
+
+                        <?= !empty($row['nama_dokter'])
+                          ? htmlspecialchars($row['nama_dokter'])
+                          : '-'
+                        ?>
 
                       </td>
 
 
                       <!-- Jenis -->
-                      <td class="px-5 py-4">
+                      <td class="px-6 py-4">
 
                         <?= htmlspecialchars(
                           $row['jenis_kunjungan']
@@ -624,25 +392,73 @@ $queryPendaftaran = $conn->query("
 
 
                       <!-- Status -->
-                      <td class="px-5 py-4">
+                      <td class="px-6 py-4">
 
                         <?php
 
                         $status = $row['status'];
 
+                        $statusClass = 'bg-gray-100 text-gray-700';
+
+                        if ($status === 'Menunggu') {
+
+                          $statusClass =
+                            'bg-gray-100 text-gray-800';
+                        } elseif ($status === 'Dipanggil') {
+
+                          $statusClass =
+                            'bg-black text-white';
+                        } elseif ($status === 'Diperiksa') {
+
+                          $statusClass =
+                            'bg-gray-800 text-white';
+                        } elseif ($status === 'Selesai') {
+
+                          $statusClass =
+                            'bg-gray-200 text-gray-800';
+                        } elseif ($status === 'Batal') {
+
+                          $statusClass =
+                            'bg-gray-100 text-gray-400';
+                        }
+
                         ?>
 
-                        <span
-                          class="inline-flex
-                                                   px-3 py-1
-                                                   rounded-full
-                                                   text-xs
-                                                   border
-                                                   border-gray-300">
+                        <span class="inline-flex px-3 py-1 rounded-full text-xs font-medium <?= $statusClass ?>">
 
                           <?= htmlspecialchars($status) ?>
 
                         </span>
+
+                      </td>
+
+
+                      <!-- Aksi -->
+                      <td class="px-6 py-4">
+
+                        <div class="flex items-center justify-center gap-2">
+
+                          <a
+                            href="detail.php?id=<?= $row['id_kunjungan'] ?>"
+                            class="px-3 py-1.5 border border-gray-300 rounded-lg text-xs font-medium hover:bg-gray-100 transition">
+                            Detail
+                          </a>
+
+
+                          <?php if (
+                            $row['status'] === 'Menunggu'
+                          ): ?>
+
+                            <a
+                              href="batal.php?id=<?= $row['id_kunjungan'] ?>"
+                              onclick="return confirm('Apakah Anda yakin ingin membatalkan pendaftaran ini?')"
+                              class="px-3 py-1.5 bg-black text-white rounded-lg text-xs font-medium hover:bg-gray-800 transition">
+                              Batal
+                            </a>
+
+                          <?php endif; ?>
+
+                        </div>
 
                       </td>
 
@@ -655,13 +471,20 @@ $queryPendaftaran = $conn->query("
                   <tr>
 
                     <td
-                      colspan="6"
-                      class="px-5 py-10
-                                           text-center
-                                           text-gray-500">
+                      colspan="8"
+                      class="px-6 py-12 text-center text-gray-500">
 
-                      Belum ada pendaftaran
-                      untuk hari ini.
+                      <div>
+
+                        <p class="font-medium">
+                          Belum ada pendaftaran hari ini.
+                        </p>
+
+                        <p class="text-xs text-gray-400 mt-1">
+                          Silakan tambahkan pendaftaran baru.
+                        </p>
+
+                      </div>
 
                     </td>
 
@@ -677,8 +500,11 @@ $queryPendaftaran = $conn->query("
 
         </div>
 
-
       </div>
+
+
+      <!-- Footer -->
+      <?php require_once '../../includes/footer.php'; ?>
 
     </main>
 
